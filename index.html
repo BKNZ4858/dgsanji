@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电工（三级）</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 20px 16px; }
+    .app { max-width: 900px; width: 100%; background: white; border-radius: 28px; box-shadow: 0 24px 48px -12px rgba(0,0,0,0.15); overflow: hidden; padding: 32px 28px 36px; }
+    h1 { font-size: 1.9rem; font-weight: 700; color: #0b1e3a; display: flex; align-items: center; gap: 12px; margin-bottom: 6px; letter-spacing: -0.5px; }
+    .subhead { color: #5e6f8d; font-size: 0.95rem; margin-bottom: 28px; padding-left: 16px; border-left: 4px solid #3b82f6; background: #f8fafc; border-radius: 0 10px 10px 0; line-height: 1.5; }
+    .hidden { display: none !important; }
+    .login-panel { background: #f8fafc; border-radius: 24px; padding: 28px 26px 32px; border: 1px solid #e9eef4; }
+    .login-panel h2 { font-size: 1.35rem; font-weight: 600; color: #0f172a; margin-bottom: 4px; }
+    .login-desc { font-size: 0.9rem; color: #64748b; margin-bottom: 24px; }
+    .login-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+    .login-field label { font-weight: 600; color: #1e293b; font-size: 0.92rem; }
+    .login-field input { padding: 14px 18px; border-radius: 16px; border: 1.5px solid #dde3ec; font-size: 1rem; width: 100%; }
+    .login-field input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59,130,246,0.12); }
+    .login-hint { font-size: 0.8rem; color: #94a3b8; margin-top: 4px; }
+    .login-error { background: #fef2f2; color: #b91c1c; padding: 12px 18px; border-radius: 14px; font-size: 0.9rem; margin-top: 14px; border-left: 5px solid #ef4444; display: none; }
+    .login-error.visible { display: block; }
+    .login-btn { width: 100%; padding: 15px; margin-top: 8px; font-size: 1rem; border-radius: 40px; }
+    .btn { background: white; border: 1.5px solid #dde3ec; padding: 11px 24px; border-radius: 40px; font-weight: 600; font-size: 0.95rem; color: #1e293b; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+    .btn-primary { background: #1e3a8a; border-color: #1e3a8a; color: white; }
+    .btn-primary:hover { background: #1e40af; border-color: #1e40af; transform: translateY(-1px); }
+    .btn-outline { background: white; border-color: #dde3ec; }
+    .btn-outline:hover { background: #f8fafc; border-color: #b0bed0; }
+    .btn:disabled { opacity: 0.4; pointer-events: none; }
+    .user-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+    .user-badge { background: #eef2ff; color: #1e3a8a; padding: 8px 20px; border-radius: 40px; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    .logout-btn { background: none; border: none; color: #64748b; cursor: pointer; font-size: 0.8rem; text-decoration: underline; }
+    .logout-btn:hover { color: #ef4444; }
+    .mode-selector { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+    .mode-btn { flex: 1 1 150px; padding: 14px 12px; border-radius: 18px; border: 2px solid #e2e8f0; background: white; cursor: pointer; text-align: center; font-weight: 600; color: #475569; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .mode-btn.active { border-color: #1e3a8a; background: #f0f5ff; color: #1e3a8a; }
+    .settings-panel { background: #f8fafc; border-radius: 20px; padding: 20px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; margin-bottom: 24px; border: 1px solid #e9eef4; }
+    .type-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; width: 100%; }
+    .type-group { display: flex; align-items: center; gap: 8px; background: white; padding: 8px 16px; border-radius: 40px; border: 1.5px solid #e2e8f0; }
+    .type-group input { width: 78px; padding: 7px 10px; border-radius: 30px; border: 1.5px solid #dde3ec; text-align: center; font-weight: 600; }
+    .type-group input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+    .total-picked { font-size: 0.9rem; color: #475569; background: #eef2f6; padding: 8px 20px; border-radius: 40px; margin-left: auto; font-weight: 600; }
+    .total-picked strong { color: #1e3a8a; font-size: 1.15rem; margin: 0 6px; }
+    .seq-type-selector { display: flex; gap: 16px; flex-wrap: wrap; width: 100%; }
+    .seq-type-btn { flex: 1 1 120px; padding: 16px 20px; border-radius: 18px; border: 2px solid #e2e8f0; background: white; cursor: pointer; font-weight: 700; color: #475569; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .seq-type-btn.active { border-color: #1e3a8a; background: #f0f5ff; color: #1e3a8a; }
+    .progress-bar { height: 8px; background: #e2e8f0; border-radius: 20px; margin-bottom: 24px; overflow: hidden; }
+    .progress-fill { height: 100%; background: #3b82f6; width: 0%; transition: width 0.3s; }
+    .exam-layout { display: flex; gap: 20px; align-items: flex-start; }
+    .exam-main { flex: 1; min-width: 0; }
+    .nav-panel { width: 220px; flex-shrink: 0; background: #f8fafc; border-radius: 20px; padding: 16px 14px; border: 1.5px solid #e9eef4; position: sticky; top: 20px; max-height: calc(100vh - 100px); overflow-y: auto; }
+    .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .nav-item { aspect-ratio: 1; border-radius: 8px; border: 1.5px solid #e2e8f0; background: white; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #64748b; display: flex; align-items: center; justify-content: center; }
+    .nav-item.answered { background: #3b82f6; border-color: #3b82f6; color: white; }
+    .nav-item.current { border-color: #f59e0b; box-shadow: 0 0 0 2px #fde68a; color: #b45309; }
+    .nav-legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 0.7rem; color: #64748b; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 4px; display: inline-block; }
+    .legend-dot.answered { background: #3b82f6; }
+    .legend-dot.current { background: #f59e0b; }
+    .legend-dot.unanswered { background: #e2e8f0; border: 1px solid #cbd5e1; }
+    .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
+    .q-type-badge { font-size: 0.78rem; font-weight: 700; padding: 6px 16px; border-radius: 30px; background: #e6f0ff; color: #1e4a8c; }
+    .q-index { color: #64748b; font-size: 0.9rem; font-weight: 600; }
+    .timer-display { background: #fef3c7; color: #b45309; padding: 6px 18px; border-radius: 30px; font-weight: 700; font-size: 0.95rem; font-variant-numeric: tabular-nums; border: 1.5px solid #fde68a; }
+    .timer-display.warning { background: #fef2f2; color: #b91c1c; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+    .question-text { font-size: 1.3rem; font-weight: 600; line-height: 1.55; color: #0f172a; margin-bottom: 24px; padding-bottom: 10px; border-bottom: 1px dashed #e2e8f0; }
+    .options-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+    .option-item { display: flex; align-items: flex-start; gap: 14px; background: #fff; border: 1.8px solid #e9eef4; border-radius: 18px; padding: 16px 20px; cursor: pointer; user-select: none; }
+    .option-item:hover { border-color: #b0bed0; }
+    .option-item.selected { border-color: #3b82f6; background: #f0f7ff; box-shadow: 0 0 0 1.5px #3b82f6; }
+    .option-item input { width: 20px; height: 20px; margin-top: 1px; accent-color: #2563eb; flex-shrink: 0; }
+    .option-text { font-size: 1.05rem; color: #1e293b; line-height: 1.5; flex: 1; font-weight: 500; }
+    .feedback-area { margin: 16px 0 22px; padding: 16px 20px; border-radius: 18px; font-size: 0.98rem; background: #f8fafc; border-left: 6px solid #cbd5e1; font-weight: 500; }
+    .feedback-correct { border-left-color: #22c55e; background: #f0fdf4; color: #166534; }
+    .feedback-wrong { border-left-color: #ef4444; background: #fef2f2; color: #991b1b; }
+    .feedback-info { border-left-color: #3b82f6; background: #eff6ff; color: #1e40af; }
+    .action-buttons { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+    .stats { font-size: 0.9rem; background: #eef2ff; color: #1e3a8a; padding: 8px 20px; border-radius: 40px; font-weight: 700; margin-left: auto; }
+    .result-panel { background: #f8fafc; border-radius: 24px; padding: 28px 26px; border: 1px solid #e9eef4; margin-top: 20px; }
+    .result-panel h3 { font-size: 1.4rem; font-weight: 700; color: #0f172a; margin-bottom: 16px; }
+    .result-stats { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
+    .result-stat-item { background: white; padding: 14px 28px; border-radius: 18px; border: 1.5px solid #e9eef4; min-width: 100px; }
+    .result-stat-item .label { font-size: 0.8rem; color: #64748b; font-weight: 600; text-transform: uppercase; }
+    .result-stat-item .value { font-size: 1.8rem; font-weight: 700; color: #1e3a8a; }
+    .result-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+    .preview-section { margin-top: 20px; border-top: 1px solid #e9eef4; padding-top: 24px; }
+    .preview-title { font-size: 1.2rem; font-weight: 700; color: #0f172a; margin-bottom: 18px; }
+    .preview-item { background: white; border-radius: 18px; padding: 20px 22px; margin-bottom: 14px; border: 1.5px solid #e9eef4; }
+    .preview-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+    .preview-item-badge { font-size: 0.72rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; background: #e6f0ff; color: #1e4a8c; }
+    .preview-item-index { font-size: 0.82rem; color: #94a3b8; font-weight: 600; }
+    .preview-question { font-size: 1rem; font-weight: 600; color: #1e293b; margin-bottom: 12px; line-height: 1.5; }
+    .preview-options { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .preview-option { font-size: 0.92rem; color: #475569; padding: 6px 12px; border-radius: 10px; background: #f8fafc; }
+    .preview-option.correct-option { background: #dcfce7; color: #166534; font-weight: 600; }
+    .preview-option.user-selected { border-left: 3px solid #3b82f6; }
+    .preview-answer { font-size: 0.9rem; font-weight: 600; padding: 10px 16px; border-radius: 12px; background: #f0fdf4; color: #166534; border-left: 5px solid #22c55e; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .preview-answer .user-answer-tag { font-size: 0.8rem; background: #f1f5f9; color: #475569; padding: 2px 10px; border-radius: 20px; font-weight: 500; }
+    .explain-block { margin-top: 12px; padding-top: 12px; border-top: 1px dashed rgba(0,0,0,0.08); font-size: 0.92rem; line-height: 1.6; font-weight: 400; display: flex; gap: 8px; align-items: flex-start; }
+    .explain-label { flex-shrink: 0; font-weight: 700; font-size: 0.82rem; padding: 1px 10px; border-radius: 20px; background: rgba(59,130,246,0.12); color: #1e40af; white-space: nowrap; }
+    .feedback-correct .explain-label { background: rgba(34,197,94,0.15); color: #166534; }
+    .feedback-wrong .explain-label { background: rgba(239,68,68,0.12); color: #991b1b; }
+    .explain-text { flex: 1; }
+    .preview-explain { margin-top: 10px; font-size: 0.88rem; line-height: 1.6; color: #475569; background: #f1f5f9; padding: 10px 14px; border-radius: 12px; border-left: 4px solid #94a3b8; display: flex; gap: 8px; align-items: flex-start; }
+    .preview-explain .explain-label { background: #e2e8f0; color: #475569; }
+    .footer-note { text-align: center; color: #94a3b8; font-size: 0.8rem; margin-top: 28px; border-top: 1px solid #e9eef4; padding-top: 18px; }
+    @media (max-width: 760px) {
+      .exam-layout { flex-direction: column; }
+      .nav-panel { width: 100%; position: static; max-height: none; }
+      .nav-grid { grid-template-columns: repeat(10, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>📚 电工（三级）</h1>
+  <div class="subhead">
+    题库共 <span id="totalCountDisplay">0</span> 道 ·
+    单选题 <span id="singleCountDisplay">0</span> / 多选题 <span id="multiCountDisplay">0</span> / 判断题 <span id="judgeCountDisplay">0</span> · 三种模式自由切换
+  </div>
+
+  <div id="loginPanel" class="login-panel">
+    <h2>🔐 登录</h2>
+    <div class="login-desc">请输入姓名和密码（身份证后4位 或 手机号码后4位）</div>
+    <div class="login-field">
+      <label for="loginName">姓名</label>
+      <input type="text" id="loginName" placeholder="" autocomplete="off">
+    </div>
+    <div class="login-field">
+      <label for="loginPassword">密码</label>
+      <input type="password" id="loginPassword" placeholder="" maxlength="4" autocomplete="off">
+      <div class="login-hint">💡 演示账号：张三 / 1234 或 5678</div>
+    </div>
+    <button class="btn btn-primary login-btn" id="loginBtn">登录</button>
+    <div class="login-error" id="loginError">姓名或密码错误，请重试</div>
+  </div>
+
+  <div id="mainPanel" class="hidden">
+    <div class="user-bar">
+      <div class="user-badge">👤 <span id="currentUserName">用户</span>
+        <button class="logout-btn" id="logoutBtn">退出</button>
+      </div>
+      <div class="stats" id="statsDisplay">已答 0 / 0</div>
+    </div>
+
+    <div class="mode-selector" id="modeSelector">
+      <button class="mode-btn active" data-mode="sequential"><span class="mode-icon">📋</span><span class="mode-label">顺序练习</span></button>
+      <button class="mode-btn" data-mode="random"><span class="mode-icon">🎲</span><span class="mode-label">随机练习</span></button>
+      <button class="mode-btn" data-mode="exam"><span class="mode-icon">📝</span><span class="mode-label">模拟考试</span></button>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+      <div id="sequentialSettings" style="width:100%;">
+        <div style="font-weight:600;color:#1e293b;margin-bottom:12px;">选择题型（按题库顺序练习）：</div>
+        <div class="seq-type-selector">
+          <button class="seq-type-btn active" data-seqtype="single"><span class="seq-icon">🔘</span><span id="seqSingleLabel">单选题</span></button>
+          <button class="seq-type-btn" data-seqtype="multi"><span class="seq-icon">☑️</span><span id="seqMultiLabel">多选题</span></button>
+          <button class="seq-type-btn" data-seqtype="judge"><span class="seq-icon">✅</span><span id="seqJudgeLabel">判断题</span></button>
+        </div>
+      </div>
+      <div id="countSettings" class="type-row hidden">
+        <div class="type-group"><span>🔘 单选题</span><input type="number" id="singleCountInput" min="0" value="10"></div>
+        <div class="type-group"><span>☑️ 多选题</span><input type="number" id="multiCountInput" min="0" value="5"></div>
+        <div class="type-group"><span>✅ 判断题</span><input type="number" id="judgeCountInput" min="0" value="5"></div>
+        <div class="total-picked">共抽 <strong id="totalPickedDisplay">20</strong> 题</div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;width:100%;margin-top:8px;">
+        <button class="btn btn-primary" id="startBtn">开始</button>
+      </div>
+    </div>
+
+    <div id="quizArea" class="hidden">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="exam-layout">
+        <div class="exam-main">
+          <div class="question-container">
+            <div class="question-header">
+              <span class="q-type-badge" id="qTypeBadge">单选题</span>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span class="timer-display hidden" id="timerDisplay">⏱️ 90:00</span>
+                <span class="q-index" id="qIndexDisplay">第 1 / 1 题</span>
+              </div>
+            </div>
+            <div class="question-text" id="questionText">加载中...</div>
+            <div class="options-list" id="optionsList"></div>
+            <div class="feedback-area" id="feedbackArea"><span>请选择答案</span></div>
+            <div class="action-buttons">
+              <button class="btn btn-outline" id="prevBtn" disabled>← 上一题</button>
+              <button class="btn btn-primary" id="nextBtn">下一题 →</button>
+              <button class="btn btn-outline" id="submitShowBtn" style="margin-left:auto;">查看答案</button>
+              <button class="btn btn-primary hidden" id="finishExamBtn" style="margin-left:auto;">交卷</button>
+            </div>
+          </div>
+        </div>
+        <div class="nav-panel hidden" id="navPanel">
+          <h4><span>📌 答题导航</span><span id="navAnsweredCount" style="font-weight:600;color:#3b82f6;">0/0</span></h4>
+          <div class="nav-legend">
+            <span><span class="legend-dot answered"></span>已答</span>
+            <span><span class="legend-dot current"></span>当前</span>
+            <span><span class="legend-dot unanswered"></span>未答</span>
+          </div>
+          <div class="nav-grid" id="navGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultPanel" class="result-panel hidden">
+      <h3>📊 模拟考试成绩</h3>
+      <div class="result-stats" id="resultStats"></div>
+      <div class="result-actions">
+        <button class="btn btn-primary" id="togglePreviewBtn">📖 查看试题与答案</button>
+        <button class="btn btn-outline" id="backToMainBtn">返回主界面</button>
+      </div>
+      <div id="previewSection" class="preview-section hidden">
+        <div class="preview-title">📋 本次考试试题与正确答案</div>
+        <div id="previewList"></div>
+      </div>
+    </div>
+
+    <div class="footer-note">⚡ 顺序练习按题型顺序出题；随机练习即时反馈；模拟考试题量自选，90分钟，交卷后可预览试题</div>
+  </div>
+</div>
+
+<!-- ① 先引入题库文件 -->
+<script src="questions.js"></script>
+
+<!-- ② 再写主逻辑 -->
+<script>
+(function(){
+  // ==================== 登录凭证 ====================
+  const USERS = [
+    { name: '海技师', passwords: ['1234', '5678'] },
+    { name: '李四', passwords: ['4321', '8765'] },
+    { name: '王五', passwords: ['1111', '2222'] },
+  ];
+
+  // ==================== 读取外部题库 ====================
+  const singleTemplates = window.SINGLE_TEMPLATES || [];
+  const multiTemplates  = window.MULTI_TEMPLATES  || [];
+  const judgeTemplates  = window.JUDGE_TEMPLATES  || [];
+
+  if (!singleTemplates.length && !multiTemplates.length && !judgeTemplates.length) {
+    console.warn('题库未加载：请检查 questions.js 路径/文件名/语法');
+  }
+
+  const SINGLE_COUNT = singleTemplates.length;
+  const MULTI_COUNT  = multiTemplates.length;
+  const JUDGE_COUNT  = judgeTemplates.length;
+  const TOTAL_QUESTIONS = SINGLE_COUNT + MULTI_COUNT + JUDGE_COUNT;
+
+  // 动态填充页面数量文案
+  const el = id => document.getElementById(id);
+  if (el('totalCountDisplay'))  el('totalCountDisplay').textContent  = TOTAL_QUESTIONS;
+  if (el('singleCountDisplay')) el('singleCountDisplay').textContent = SINGLE_COUNT;
+  if (el('multiCountDisplay'))  el('multiCountDisplay').textContent  = MULTI_COUNT;
+  if (el('judgeCountDisplay'))  el('judgeCountDisplay').textContent  = JUDGE_COUNT;
+  if (el('seqSingleLabel')) el('seqSingleLabel').textContent = `单选题（${SINGLE_COUNT}道）`;
+  if (el('seqMultiLabel'))  el('seqMultiLabel').textContent  = `多选题（${MULTI_COUNT}道）`;
+  if (el('seqJudgeLabel'))  el('seqJudgeLabel').textContent  = `判断题（${JUDGE_COUNT}道）`;
+
+  // ==================== 生成题库 ====================
+  const singleBank = singleTemplates.map((t, i) => ({
+    id: 'S' + i, type: 'single', typeLabel: '单选题',
+    stem: t.stem, options: t.options, correct: t.correct, explain: t.explain || ''
+  }));
+  const multiBank = multiTemplates.map((t, i) => ({
+    id: 'M' + i, type: 'multi', typeLabel: '多选题',
+    stem: t.stem, options: t.options, correct: typeof t.correct === 'string'
+  ? t.correct.toUpperCase().replace(/[^A-Z]/g, '').split('').map(ch => ch.charCodeAt(0) - 65).sort((a,b)=>a-b)
+  : (t.correct || []).slice().sort(), explain: t.explain || ''
+  }));
+  const judgeBank = judgeTemplates.map((t, i) => ({
+    id: 'J' + i, type: 'judge', typeLabel: '判断题',
+    stem: t.stem, options: ['正确', '错误'], correct: t.correct ? 0 : 1, explain: t.explain || ''
+  }));
+
+  // ==================== 状态 ====================
+  let currentUser = null;
+  let mode = 'sequential';
+  let seqType = 'single';
+  let questions = [];
+  let answers = [];
+  let currentIndex = 0;
+  let showAnswer = false;
+  let examSubmitted = false;
+  let practiceFinished = false;
+  let timerInterval = null;
+  let remainSeconds = 90 * 60;
+
+  // ==================== 元素引用（带空值保护） ====================
+  const $ = id => document.getElementById(id);
+  const loginPanel = $('loginPanel'), mainPanel = $('mainPanel');
+  const loginName = $('loginName'), loginPassword = $('loginPassword');
+  const loginBtn = $('loginBtn'), loginError = $('loginError');
+  const currentUserName = $('currentUserName'), logoutBtn = $('logoutBtn');
+  const statsDisplay = $('statsDisplay');
+  const modeSelector = $('modeSelector');
+  const sequentialSettings = $('sequentialSettings');
+  const countSettings = $('countSettings');
+  const singleCountInput = $('singleCountInput');
+  const multiCountInput  = $('multiCountInput');
+  const judgeCountInput  = $('judgeCountInput');
+  const totalPickedDisplay = $('totalPickedDisplay');
+  const startBtn = $('startBtn');
+  const quizArea = $('quizArea'), resultPanel = $('resultPanel');
+  const progressFill = $('progressFill');
+  const qTypeBadge = $('qTypeBadge'), qIndexDisplay = $('qIndexDisplay');
+  const timerDisplay = $('timerDisplay');
+  const questionText = $('questionText'), optionsList = $('optionsList');
+  const feedbackArea = $('feedbackArea');
+  const prevBtn = $('prevBtn'), nextBtn = $('nextBtn');
+  const submitShowBtn = $('submitShowBtn'), finishExamBtn = $('finishExamBtn');
+  const navPanel = $('navPanel'), navGrid = $('navGrid'), navAnsweredCount = $('navAnsweredCount');
+  const resultStats = $('resultStats');
+  const togglePreviewBtn = $('togglePreviewBtn'), backToMainBtn = $('backToMainBtn');
+  const previewSection = $('previewSection'), previewList = $('previewList');
+
+  // ==================== 工具函数 ====================
+  function isAnswered(q, ans) {
+    if (q.type === 'multi') return Array.isArray(ans) && ans.length > 0;
+    return typeof ans === 'number' && ans !== -1;
+  }
+  function isCorrect(q, ans) {
+    if (q.type === 'multi') {
+      if (!Array.isArray(ans)) return false;
+      const a = ans.slice().sort();
+      const c = q.correct;
+      if (a.length !== c.length) return false;
+      return a.every((v, i) => v === c[i]);
+    }
+    return ans === q.correct;
+  }
+  function ansText(q, ans) {
+    if (q.type === 'multi') {
+      if (!Array.isArray(ans) || !ans.length) return '未作答';
+      return ans.slice().sort().map(i => String.fromCharCode(65 + i)).join('、');
+    }
+    if (ans === -1) return '未作答';
+    return String.fromCharCode(65 + ans);
+  }
+  function correctText(q) {
+    if (q.type === 'multi') return q.correct.map(i => String.fromCharCode(65 + i)).join('、');
+    return String.fromCharCode(65 + q.correct);
+  }
+
+  // ==================== 登录（事件委托，稳定） ====================
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'loginBtn') doLogin();
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'loginPassword') doLogin();
+  });
+
+  function doLogin() {
+    const nameEl = document.getElementById('loginName');
+    const pwdEl  = document.getElementById('loginPassword');
+    const errEl  = document.getElementById('loginError');
+    if (!nameEl || !pwdEl) { console.error('登录输入框不存在'); return; }
+    const name = nameEl.value.trim();
+    const pwd  = pwdEl.value.trim();
+    const user = USERS.find(u => u.name === name && u.passwords.includes(pwd));
+    if (!user) {
+      if (errEl) errEl.classList.add('visible');
+      return;
+    }
+    if (errEl) errEl.classList.remove('visible');
+    currentUser = user;
+    if (currentUserName) currentUserName.textContent = user.name;
+    if (loginPanel) loginPanel.classList.add('hidden');
+    if (mainPanel) mainPanel.classList.remove('hidden');
+    resetToMain();
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      stopTimer();
+      currentUser = null;
+      if (loginName) loginName.value = '';
+      if (loginPassword) loginPassword.value = '';
+      if (mainPanel) mainPanel.classList.add('hidden');
+      if (loginPanel) loginPanel.classList.remove('hidden');
+      if (loginError) loginError.classList.remove('visible');
+    });
+  }
+
+  // ==================== 主界面重置 ====================
+  function resetToMain() {
+    stopTimer();
+    if (quizArea) quizArea.classList.add('hidden');
+    if (resultPanel) resultPanel.classList.add('hidden');
+    if (navPanel) navPanel.classList.add('hidden');
+    if (timerDisplay) timerDisplay.classList.add('hidden');
+    if (finishExamBtn) finishExamBtn.classList.add('hidden');
+    if (submitShowBtn) submitShowBtn.classList.remove('hidden');
+    questions = []; answers = []; currentIndex = 0;
+    showAnswer = false; examSubmitted = false; practiceFinished = false;
+    if (nextBtn) nextBtn.disabled = false;
+    updateStats();
+    updateCountDisplay();
+  }
+
+  // ==================== 模式切换 ====================
+  if (modeSelector) {
+    modeSelector.addEventListener('click', e => {
+      const btn = e.target.closest('.mode-btn');
+      if (!btn) return;
+      if (quizArea && !quizArea.classList.contains('hidden')) return;
+      mode = btn.dataset.mode;
+      [...modeSelector.children].forEach(b => b.classList.toggle('active', b === btn));
+      applyModeUI();
+    });
+  }
+
+  function applyModeUI() {
+    if (!sequentialSettings || !countSettings) return;
+    if (mode === 'sequential') {
+      sequentialSettings.classList.remove('hidden');
+      countSettings.classList.add('hidden');
+    } else {
+      sequentialSettings.classList.add('hidden');
+      countSettings.classList.remove('hidden');
+      updateCountDisplay();
+    }
+  }
+
+  if (sequentialSettings) {
+    sequentialSettings.addEventListener('click', e => {
+      const btn = e.target.closest('.seq-type-btn');
+      if (!btn) return;
+      seqType = btn.dataset.seqtype;
+      [...sequentialSettings.querySelectorAll('.seq-type-btn')]
+        .forEach(b => b.classList.toggle('active', b === btn));
+    });
+  }
+
+  function updateCountDisplay() {
+    if (!singleCountInput || !multiCountInput || !judgeCountInput || !totalPickedDisplay) return;
+    const s = clamp(parseInt(singleCountInput.value) || 0, 0, SINGLE_COUNT);
+    const m = clamp(parseInt(multiCountInput.value) || 0, 0, MULTI_COUNT);
+    const j = clamp(parseInt(judgeCountInput.value) || 0, 0, JUDGE_COUNT);
+    totalPickedDisplay.textContent = s + m + j;
+  }
+  if (singleCountInput) singleCountInput.addEventListener('input', updateCountDisplay);
+  if (multiCountInput)  multiCountInput.addEventListener('input', updateCountDisplay);
+  if (judgeCountInput)  judgeCountInput.addEventListener('input', updateCountDisplay);
+
+  function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+
+  // ==================== 开始 ====================
+  if (startBtn) {
+    startBtn.addEventListener('click', () => {
+      if (mode === 'sequential') {
+        const bank = seqType === 'single' ? singleBank
+                   : seqType === 'multi'  ? multiBank
+                   : judgeBank;
+        if (!bank.length) { alert('该题型暂无题目'); return; }
+        questions = bank.map(q => ({ ...q }));
+        answers = questions.map(q => q.type === 'multi' ? [] : -1);
+        showAnswer = false; examSubmitted = false; practiceFinished = false;
+        currentIndex = 0;
+        enterQuiz();
+      } else {
+        const s = clamp(parseInt(singleCountInput.value) || 0, 0, SINGLE_COUNT);
+        const m = clamp(parseInt(multiCountInput.value) || 0, 0, MULTI_COUNT);
+        const j = clamp(parseInt(judgeCountInput.value) || 0, 0, JUDGE_COUNT);
+        if (s + m + j === 0) { alert('请至少抽取 1 道题'); return; }
+        if (s > SINGLE_COUNT || m > MULTI_COUNT || j > JUDGE_COUNT) { alert('抽题数量超过题库数量'); return; }
+        const picked = shuffle(singleBank).slice(0, s)
+          .concat(shuffle(multiBank).slice(0, m))
+          .concat(shuffle(judgeBank).slice(0, j));
+        questions = shuffle(picked).map(q => ({ ...q }));
+        answers = questions.map(q => q.type === 'multi' ? [] : -1);
+        currentIndex = 0;
+        showAnswer = false; practiceFinished = false;
+        if (mode === 'exam') {
+          examSubmitted = false;
+          remainSeconds = 90 * 60;
+          enterExam();
+        } else {
+          examSubmitted = false;
+          enterQuiz();
+        }
+      }
+    });
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // ==================== 进入答题 ====================
+  function enterQuiz() {
+    if (quizArea) quizArea.classList.remove('hidden');
+    if (resultPanel) resultPanel.classList.add('hidden');
+    if (navPanel) navPanel.classList.add('hidden');
+    if (timerDisplay) timerDisplay.classList.add('hidden');
+    if (finishExamBtn) finishExamBtn.classList.add('hidden');
+    if (submitShowBtn) submitShowBtn.classList.remove('hidden');
+    if (nextBtn) nextBtn.disabled = false;
+    renderQuestion();
+  }
+
+  function enterExam() {
+    if (quizArea) quizArea.classList.remove('hidden');
+    if (resultPanel) resultPanel.classList.add('hidden');
+    if (navPanel) navPanel.classList.remove('hidden');
+    if (timerDisplay) timerDisplay.classList.remove('hidden');
+    if (finishExamBtn) finishExamBtn.classList.remove('hidden');
+    if (submitShowBtn) submitShowBtn.classList.add('hidden');
+    if (nextBtn) nextBtn.disabled = false;
+    buildNav();
+    renderQuestion();
+    startTimer();
+  }
+
+  // ==================== 渲染题目 ====================
+  function renderQuestion() {
+    const q = questions[currentIndex];
+    if (!q) return;
+    if (qTypeBadge) qTypeBadge.textContent = q.typeLabel;
+    if (qIndexDisplay) qIndexDisplay.textContent = `第 ${currentIndex + 1} / ${questions.length} 题`;
+    if (questionText) questionText.textContent = q.stem;
+    if (progressFill) progressFill.style.width = ((currentIndex + 1) / questions.length * 100) + '%';
+
+    const isMulti = q.type === 'multi';
+    const userAns = answers[currentIndex];
+    if (optionsList) optionsList.innerHTML = '';
+
+    q.options.forEach((opt, idx) => {
+      const div = document.createElement('label');
+      div.className = 'option-item';
+      const checked = isMulti
+        ? (Array.isArray(userAns) && userAns.includes(idx))
+        : userAns === idx;
+      if (checked) div.classList.add('selected');
+      if ((showAnswer || examSubmitted) && (
+        isMulti ? q.correct.includes(idx) : idx === q.correct
+      )) {
+        div.classList.add('selected');
+      }
+      const input = document.createElement('input');
+      input.type = isMulti ? 'checkbox' : 'radio';
+      input.name = 'q_' + currentIndex;
+      input.value = idx;
+      input.checked = checked;
+      input.disabled = showAnswer || examSubmitted || practiceFinished;
+      input.addEventListener('change', () => selectOption(idx, isMulti));
+      const span = document.createElement('span');
+      span.className = 'option-text';
+      span.textContent = String.fromCharCode(65 + idx) + '、' + opt;
+      div.appendChild(input);
+      div.appendChild(span);
+      if (optionsList) optionsList.appendChild(div);
+    });
+
+    if (feedbackArea) {
+      feedbackArea.className = 'feedback-area';
+      if (showAnswer || examSubmitted) {
+        const answered = isAnswered(q, userAns);
+        let head = '';
+        if (!answered) {
+          feedbackArea.classList.add('feedback-info');
+          head = `正确答案：<strong>${correctText(q)}</strong>（未作答）`;
+        } else if (isCorrect(q, userAns)) {
+          feedbackArea.classList.add('feedback-correct');
+          head = `✅ 回答正确！正确答案：<strong>${correctText(q)}</strong>`;
+        } else {
+          feedbackArea.classList.add('feedback-wrong');
+          head = `❌ 回答错误。你的答案：<strong>${ansText(q, userAns)}</strong>；正确答案：<strong>${correctText(q)}</strong>`;
+        }
+        const explainHtml = q.explain
+          ? `<div class="explain-block"><span class="explain-label">💡 解析</span><span class="explain-text">${q.explain}</span></div>`
+          : '';
+        feedbackArea.innerHTML = head + explainHtml;
+      } else {
+        feedbackArea.innerHTML = '<span>请选择答案</span>';
+      }
+    }
+
+    if (prevBtn) prevBtn.disabled = currentIndex === 0;
+
+    if (mode === 'exam') {
+      const isLast = currentIndex === questions.length - 1;
+      if (nextBtn) {
+        nextBtn.textContent = isLast ? '最后一题' : '下一题 →';
+        nextBtn.disabled = isLast;
+      }
+      if (finishExamBtn) {
+        finishExamBtn.classList.remove('hidden');
+        finishExamBtn.disabled = false;
+      }
+    } else {
+      if (finishExamBtn) finishExamBtn.classList.add('hidden');
+      if (nextBtn) {
+        if (practiceFinished) {
+          nextBtn.textContent = '完成';
+          nextBtn.disabled = true;
+        } else {
+          nextBtn.textContent = currentIndex === questions.length - 1 ? '完成' : '下一题 →';
+          nextBtn.disabled = false;
+        }
+      }
+    }
+
+    if (mode === 'exam' && !examSubmitted) updateNav();
+    updateStats();
+  }
+
+  function selectOption(idx, isMulti) {
+    if (showAnswer || examSubmitted || practiceFinished) return;
+    if (isMulti) {
+      let arr = answers[currentIndex];
+      if (!Array.isArray(arr)) arr = [];
+      const pos = arr.indexOf(idx);
+      if (pos >= 0) arr.splice(pos, 1);
+      else arr.push(idx);
+      answers[currentIndex] = arr;
+    } else {
+      answers[currentIndex] = idx;
+    }
+    renderQuestion();
+  }
+
+  // ==================== 上一题/下一题 ====================
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      if (currentIndex > 0) { currentIndex--; renderQuestion(); }
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      if (examSubmitted) return;
+      if (currentIndex === questions.length - 1) {
+        if (mode === 'exam') return;
+        practiceFinished = true;
+        showAnswer = true;
+        renderQuestion();
+        return;
+      }
+      currentIndex++;
+      renderQuestion();
+    });
+  }
+
+  if (submitShowBtn) {
+    submitShowBtn.addEventListener('click', () => {
+      if (practiceFinished) return;
+      showAnswer = true;
+      renderQuestion();
+    });
+  }
+
+  // ==================== 计时器 ====================
+  function startTimer() {
+    stopTimer();
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      remainSeconds--;
+      updateTimerDisplay();
+      if (remainSeconds <= 0) {
+        stopTimer();
+        alert('考试时间到，自动交卷');
+        submitExam();
+      }
+    }, 1000);
+  }
+  function stopTimer() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  }
+  function updateTimerDisplay() {
+    if (!timerDisplay) return;
+    const m = String(Math.floor(remainSeconds / 60)).padStart(2, '0');
+    const s = String(remainSeconds % 60).padStart(2, '0');
+    timerDisplay.textContent = `⏱️ ${m}:${s}`;
+    timerDisplay.classList.toggle('warning', remainSeconds <= 300);
+  }
+
+  // ==================== 导航 ====================
+  function buildNav() {
+    if (!navGrid) return;
+    navGrid.innerHTML = '';
+    questions.forEach((_, i) => {
+      const b = document.createElement('button');
+      b.className = 'nav-item';
+      b.textContent = i + 1;
+      b.addEventListener('click', () => {
+        if (examSubmitted) return;
+        currentIndex = i; renderQuestion();
+      });
+      navGrid.appendChild(b);
+    });
+    updateNav();
+  }
+  function updateNav() {
+    if (!navGrid) return;
+    const items = navGrid.children;
+    for (let i = 0; i < items.length; i++) {
+      const q = questions[i];
+      const ans = answers[i];
+      items[i].classList.toggle('answered', isAnswered(q, ans));
+      items[i].classList.toggle('current', i === currentIndex);
+    }
+    if (navAnsweredCount) {
+      const done = questions.filter((q, i) => isAnswered(q, answers[i])).length;
+      navAnsweredCount.textContent = `${done}/${questions.length}`;
+    }
+  }
+
+  // ==================== 交卷 ====================
+  if (finishExamBtn) {
+    finishExamBtn.addEventListener('click', () => {
+      if (confirm('确定要交卷吗？交卷后不可修改答案。')) submitExam();
+    });
+  }
+
+  function submitExam() {
+    if (examSubmitted) return;
+    examSubmitted = true;
+    stopTimer();
+    let correct = 0, wrong = 0, unanswered = 0;
+    questions.forEach((q, i) => {
+      const a = answers[i];
+      if (!isAnswered(q, a)) unanswered++;
+      else if (isCorrect(q, a)) correct++;
+      else wrong++;
+    });
+    const total = questions.length;
+    const score = total ? Math.round(correct / total * 100) : 0;
+
+    if (resultStats) {
+      resultStats.innerHTML = `
+        <div class="result-stat-item"><div class="label">总分</div><div class="value">${score}</div></div>
+        <div class="result-stat-item"><div class="label">正确</div><div class="value">${correct}</div></div>
+        <div class="result-stat-item"><div class="label">错误</div><div class="value">${wrong}</div></div>
+        <div class="result-stat-item"><div class="label">未答</div><div class="value">${unanswered}</div></div>
+        <div class="result-stat-item"><div class="label">总题数</div><div class="value">${total}</div></div>
+      `;
+    }
+
+    if (quizArea) quizArea.classList.add('hidden');
+    if (navPanel) navPanel.classList.add('hidden');
+    if (timerDisplay) timerDisplay.classList.add('hidden');
+    if (finishExamBtn) finishExamBtn.classList.add('hidden');
+    if (resultPanel) resultPanel.classList.remove('hidden');
+    if (previewSection) previewSection.classList.add('hidden');
+    if (togglePreviewBtn) togglePreviewBtn.textContent = '📖 查看试题与答案';
+
+    buildPreview();
+  }
+
+  // ==================== 预览 ====================
+  function buildPreview() {
+    if (!previewList) return;
+    previewList.innerHTML = '';
+    questions.forEach((q, i) => {
+      const item = document.createElement('div');
+      item.className = 'preview-item';
+      const userAns = answers[i];
+      const header = `
+        <div class="preview-item-header">
+          <span class="preview-item-badge">${q.typeLabel}</span>
+          <span class="preview-item-index">第 ${i + 1} 题</span>
+        </div>`;
+      const isMulti = q.type === 'multi';
+      const opts = q.options.map((opt, idx) => {
+        const cls = ['preview-option'];
+        const correct = isMulti ? q.correct.includes(idx) : idx === q.correct;
+        if (correct) cls.push('correct-option');
+        const selected = isMulti
+          ? (Array.isArray(userAns) && userAns.includes(idx))
+          : idx === userAns;
+        if (selected) cls.push('user-selected');
+        return `<div class="${cls.join(' ')}">${String.fromCharCode(65 + idx)}、${opt}</div>`;
+      }).join('');
+      const ua = isAnswered(q, userAns)
+        ? `<span class="user-answer-tag">你的答案：${ansText(q, userAns)}</span>`
+        : '<span class="user-answer-tag">未作答</span>';
+      const explainHtml = q.explain
+        ? `<div class="preview-explain"><span class="explain-label">💡 解析</span>${q.explain}</div>`
+        : '';
+      item.innerHTML = `${header}
+        <div class="preview-question">${q.stem}</div>
+        <div class="preview-options">${opts}</div>
+        <div class="preview-answer">✅ 正确答案：${correctText(q)} ${ua}</div>
+        ${explainHtml}`;
+      previewList.appendChild(item);
+    });
+  }
+
+  if (togglePreviewBtn) {
+    togglePreviewBtn.addEventListener('click', () => {
+      if (!previewSection) return;
+      const hidden = previewSection.classList.contains('hidden');
+      previewSection.classList.toggle('hidden', !hidden);
+      togglePreviewBtn.textContent = hidden ? '📖 收起试题与答案' : '📖 查看试题与答案';
+    });
+  }
+
+  if (backToMainBtn) backToMainBtn.addEventListener('click', resetToMain);
+
+  // ==================== 统计 ====================
+  function updateStats() {
+    if (!statsDisplay) return;
+    const done = questions.filter((q, i) => isAnswered(q, answers[i])).length;
+    statsDisplay.textContent = `已答 ${done} / ${questions.length || 0}`;
+  }
+
+  // 初始化
+  applyModeUI();
+  updateCountDisplay();
+})();
+</script>
+</body>
+</html>
