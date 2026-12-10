@@ -51,7 +51,7 @@
     .exam-main { flex: 1; min-width: 0; }
     .nav-panel { width: 220px; flex-shrink: 0; background: #f8fafc; border-radius: 20px; padding: 16px 14px; border: 1.5px solid #e9eef4; position: sticky; top: 20px; max-height: calc(100vh - 100px); overflow-y: auto; }
     .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    .nav-item { aspect-ratio: 1; border-radius: 8px; border: 1.5px solid #e2e8f0; background: white; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: #64748b; display: flex; align-items: center; justify-content: center; }
+    .nav-item { aspect-ratio: 1; border-radius: 8px; border: 1.5px solid #e2e8f0; background: white; cursor: pointer; font-size: 0.7rem; font-weight: 600; color: #64748b; display: flex; align-items: center; justify-content: center; padding: 2px; }
     .nav-item.answered { background: #3b82f6; border-color: #3b82f6; color: white; }
     .nav-item.current { border-color: #f59e0b; box-shadow: 0 0 0 2px #fde68a; color: #b45309; }
     .nav-legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 0.7rem; color: #64748b; }
@@ -67,9 +67,12 @@
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
     .question-text { font-size: 1.3rem; font-weight: 600; line-height: 1.55; color: #0f172a; margin-bottom: 24px; padding-bottom: 10px; border-bottom: 1px dashed #e2e8f0; }
     .options-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
-    .option-item { display: flex; align-items: flex-start; gap: 14px; background: #fff; border: 1.8px solid #e9eef4; border-radius: 18px; padding: 16px 20px; cursor: pointer; user-select: none; }
+    .option-item { display: flex; align-items: flex-start; gap: 14px; background: #fff; border: 1.8px solid #e9eef4; border-radius: 18px; padding: 16px 20px; cursor: pointer; user-select: none; transition: border-color .12s, background .12s; }
     .option-item:hover { border-color: #b0bed0; }
     .option-item.selected { border-color: #3b82f6; background: #f0f7ff; box-shadow: 0 0 0 1.5px #3b82f6; }
+    /* 绿对红错 */
+    .option-item.correct-answer { border-color: #22c55e !important; background: #f0fdf4 !important; box-shadow: 0 0 0 1.5px #22c55e !important; }
+    .option-item.wrong-answer { border-color: #ef4444 !important; background: #fef2f2 !important; box-shadow: 0 0 0 1.5px #ef4444 !important; }
     .option-item input { width: 20px; height: 20px; margin-top: 1px; accent-color: #2563eb; flex-shrink: 0; }
     .option-text { font-size: 1.05rem; color: #1e293b; line-height: 1.5; flex: 1; font-weight: 500; }
     .feedback-area { margin: 16px 0 22px; padding: 16px 20px; border-radius: 18px; font-size: 0.98rem; background: #f8fafc; border-left: 6px solid #cbd5e1; font-weight: 500; }
@@ -268,8 +271,9 @@
   const multiBank = multiTemplates.map((t, i) => ({
     id: 'M' + i, type: 'multi', typeLabel: '多选题',
     stem: t.stem, options: t.options, correct: typeof t.correct === 'string'
-  ? t.correct.toUpperCase().replace(/[^A-Z]/g, '').split('').map(ch => ch.charCodeAt(0) - 65).sort((a,b)=>a-b)
-  : (t.correct || []).slice().sort(), explain: t.explain || ''
+      ? t.correct.toUpperCase().replace(/[^A-Z]/g, '').split('').map(ch => ch.charCodeAt(0) - 65).sort((a,b)=>a-b)
+      : (t.correct || []).slice().sort(),
+    explain: t.explain || ''
   }));
   const judgeBank = judgeTemplates.map((t, i) => ({
     id: 'J' + i, type: 'judge', typeLabel: '判断题',
@@ -283,13 +287,13 @@
   let questions = [];
   let answers = [];
   let currentIndex = 0;
-  let showAnswer = false;
+  let revealedSet = new Set();   // 已查看答案的题目索引（逐题控制）
   let examSubmitted = false;
   let practiceFinished = false;
   let timerInterval = null;
   let remainSeconds = 90 * 60;
 
-  // ==================== 元素引用（带空值保护） ====================
+  // ==================== 元素引用 ====================
   const $ = id => document.getElementById(id);
   const loginPanel = $('loginPanel'), mainPanel = $('mainPanel');
   const loginName = $('loginName'), loginPassword = $('loginPassword');
@@ -395,21 +399,41 @@
     if (finishExamBtn) finishExamBtn.classList.add('hidden');
     if (submitShowBtn) submitShowBtn.classList.remove('hidden');
     questions = []; answers = []; currentIndex = 0;
-    showAnswer = false; examSubmitted = false; practiceFinished = false;
+    revealedSet = new Set();
+    examSubmitted = false; practiceFinished = false;
     if (nextBtn) nextBtn.disabled = false;
     updateStats();
     updateCountDisplay();
   }
 
-  // ==================== 模式切换 ====================
+  // ==================== 模式切换（随时可切换） ====================
   if (modeSelector) {
     modeSelector.addEventListener('click', e => {
       const btn = e.target.closest('.mode-btn');
       if (!btn) return;
-      if (quizArea && !quizArea.classList.contains('hidden')) return;
+      if (btn.classList.contains('active')) return;
+
+      if (quizArea && !quizArea.classList.contains('hidden')) {
+        if (!confirm('切换模式将结束当前练习/考试，确定吗？')) return;
+        stopTimer();
+      }
+
       mode = btn.dataset.mode;
       [...modeSelector.children].forEach(b => b.classList.toggle('active', b === btn));
+
+      if (quizArea) quizArea.classList.add('hidden');
+      if (resultPanel) resultPanel.classList.add('hidden');
+      if (navPanel) navPanel.classList.add('hidden');
+      if (timerDisplay) timerDisplay.classList.add('hidden');
+      if (finishExamBtn) finishExamBtn.classList.add('hidden');
+      if (submitShowBtn) submitShowBtn.classList.remove('hidden');
+      questions = []; answers = []; currentIndex = 0;
+      revealedSet = new Set();
+      examSubmitted = false; practiceFinished = false;
+      if (nextBtn) nextBtn.disabled = false;
+
       applyModeUI();
+      updateStats();
     });
   }
 
@@ -458,7 +482,8 @@
         if (!bank.length) { alert('该题型暂无题目'); return; }
         questions = bank.map(q => ({ ...q }));
         answers = questions.map(q => q.type === 'multi' ? [] : -1);
-        showAnswer = false; examSubmitted = false; practiceFinished = false;
+        revealedSet = new Set();
+        examSubmitted = false; practiceFinished = false;
         currentIndex = 0;
         enterQuiz();
       } else {
@@ -472,8 +497,9 @@
           .concat(shuffle(judgeBank).slice(0, j));
         questions = shuffle(picked).map(q => ({ ...q }));
         answers = questions.map(q => q.type === 'multi' ? [] : -1);
+        revealedSet = new Set();
         currentIndex = 0;
-        showAnswer = false; practiceFinished = false;
+        practiceFinished = false;
         if (mode === 'exam') {
           examSubmitted = false;
           remainSeconds = 90 * 60;
@@ -499,11 +525,12 @@
   function enterQuiz() {
     if (quizArea) quizArea.classList.remove('hidden');
     if (resultPanel) resultPanel.classList.add('hidden');
-    if (navPanel) navPanel.classList.add('hidden');
+    if (navPanel) navPanel.classList.remove('hidden');
     if (timerDisplay) timerDisplay.classList.add('hidden');
     if (finishExamBtn) finishExamBtn.classList.add('hidden');
     if (submitShowBtn) submitShowBtn.classList.remove('hidden');
     if (nextBtn) nextBtn.disabled = false;
+    buildNav();
     renderQuestion();
   }
 
@@ -531,6 +558,10 @@
 
     const isMulti = q.type === 'multi';
     const userAns = answers[currentIndex];
+    const revealed = examSubmitted || revealedSet.has(currentIndex);
+    // 是否为“练习模式”
+    const isPractice = (mode === 'sequential' || mode === 'random');
+
     if (optionsList) optionsList.innerHTML = '';
 
     q.options.forEach((opt, idx) => {
@@ -540,17 +571,24 @@
         ? (Array.isArray(userAns) && userAns.includes(idx))
         : userAns === idx;
       if (checked) div.classList.add('selected');
-      if ((showAnswer || examSubmitted) && (
-        isMulti ? q.correct.includes(idx) : idx === q.correct
-      )) {
-        div.classList.add('selected');
+
+      // ===== 绿对红错（练习模式 + 已揭示） =====
+      if (revealed && isPractice) {
+        const correct = isMulti ? q.correct.includes(idx) : idx === q.correct;
+        if (correct) div.classList.add('correct-answer');
+        else if (checked) div.classList.add('wrong-answer');
+      } else if (revealed && examSubmitted) {
+        // 考试交卷后，只高亮正确答案
+        const correct = isMulti ? q.correct.includes(idx) : idx === q.correct;
+        if (correct) div.classList.add('correct-answer');
       }
+
       const input = document.createElement('input');
       input.type = isMulti ? 'checkbox' : 'radio';
       input.name = 'q_' + currentIndex;
       input.value = idx;
       input.checked = checked;
-      input.disabled = showAnswer || examSubmitted || practiceFinished;
+      input.disabled = revealed || practiceFinished;
       input.addEventListener('change', () => selectOption(idx, isMulti));
       const span = document.createElement('span');
       span.className = 'option-text';
@@ -562,7 +600,7 @@
 
     if (feedbackArea) {
       feedbackArea.className = 'feedback-area';
-      if (showAnswer || examSubmitted) {
+      if (revealed) {
         const answered = isAnswered(q, userAns);
         let head = '';
         if (!answered) {
@@ -609,12 +647,13 @@
       }
     }
 
-    if (mode === 'exam' && !examSubmitted) updateNav();
+    if (mode !== 'exam' || !examSubmitted) updateNav();
     updateStats();
   }
 
   function selectOption(idx, isMulti) {
-    if (showAnswer || examSubmitted || practiceFinished) return;
+    if (examSubmitted || practiceFinished) return;
+    if (revealedSet.has(currentIndex)) return;
     if (isMulti) {
       let arr = answers[currentIndex];
       if (!Array.isArray(arr)) arr = [];
@@ -624,6 +663,10 @@
       answers[currentIndex] = arr;
     } else {
       answers[currentIndex] = idx;
+      // ===== 单选/判断：练习模式自动揭示答案 =====
+      if (mode === 'sequential' || mode === 'random') {
+        revealedSet.add(currentIndex);
+      }
     }
     renderQuestion();
   }
@@ -641,7 +684,6 @@
       if (currentIndex === questions.length - 1) {
         if (mode === 'exam') return;
         practiceFinished = true;
-        showAnswer = true;
         renderQuestion();
         return;
       }
@@ -650,10 +692,13 @@
     });
   }
 
+  // 查看答案（仅练习）—— 只揭示当前题（多选题需要手动点）
   if (submitShowBtn) {
     submitShowBtn.addEventListener('click', () => {
       if (practiceFinished) return;
-      showAnswer = true;
+      if (!revealedSet.has(currentIndex)) {
+        revealedSet.add(currentIndex);
+      }
       renderQuestion();
     });
   }
@@ -683,30 +728,52 @@
     timerDisplay.classList.toggle('warning', remainSeconds <= 300);
   }
 
-  // ==================== 导航 ====================
+  // ==================== 导航（顺序练习隔50题显示） ====================
   function buildNav() {
     if (!navGrid) return;
     navGrid.innerHTML = '';
-    questions.forEach((_, i) => {
-      const b = document.createElement('button');
-      b.className = 'nav-item';
-      b.textContent = i + 1;
-      b.addEventListener('click', () => {
-        if (examSubmitted) return;
-        currentIndex = i; renderQuestion();
+
+    if (mode === 'sequential') {
+      // 顺序练习：按 1、51、101、151…… 隔50题显示
+      for (let idx = 0; idx < questions.length; idx += 50) {
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.textContent = idx + 1;   // 1, 51, 101...
+        b.dataset.index = idx;
+        b.addEventListener('click', () => {
+          if (examSubmitted) return;
+          currentIndex = idx;
+          renderQuestion();
+        });
+        navGrid.appendChild(b);
+      }
+    } else {
+      // 随机练习 / 模拟考试：显示全部题号
+      questions.forEach((_, i) => {
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.textContent = i + 1;
+        b.dataset.index = i;
+        b.addEventListener('click', () => {
+          if (examSubmitted) return;
+          currentIndex = i;
+          renderQuestion();
+        });
+        navGrid.appendChild(b);
       });
-      navGrid.appendChild(b);
-    });
+    }
     updateNav();
   }
+
   function updateNav() {
     if (!navGrid) return;
     const items = navGrid.children;
-    for (let i = 0; i < items.length; i++) {
-      const q = questions[i];
-      const ans = answers[i];
-      items[i].classList.toggle('answered', isAnswered(q, ans));
-      items[i].classList.toggle('current', i === currentIndex);
+    for (let k = 0; k < items.length; k++) {
+      const idx = parseInt(items[k].dataset.index, 10);
+      const q = questions[idx];
+      const ans = answers[idx];
+      items[k].classList.toggle('answered', isAnswered(q, ans));
+      items[k].classList.toggle('current', idx === currentIndex);
     }
     if (navAnsweredCount) {
       const done = questions.filter((q, i) => isAnswered(q, answers[i])).length;
